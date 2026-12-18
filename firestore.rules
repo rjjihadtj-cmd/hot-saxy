@@ -1,0 +1,287 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Bootstrapped Admin (verified email) or registered Admin UID in /admins/{uid}
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'rjjihadtj@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isSafeOptionalUrl(val) {
+      return val is string && (
+        val.size() == 0 ||
+        (val.size() <= 2048 && val.matches('^https?://.+$'))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'category', 'videoUrl', 'thumbnailUrl',
+          'duration', 'views', 'featured', 'status', 'sourceType',
+          'videoStoragePath', 'thumbStoragePath', 'fileSizeBytes',
+          'createdAt', 'expiresAt', 'updatedAt', 'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'category', 'videoUrl', 'thumbnailUrl',
+          'duration', 'views', 'featured', 'status', 'sourceType',
+          'videoStoragePath', 'thumbStoragePath', 'fileSizeBytes',
+          'createdAt', 'expiresAt', 'updatedAt', 'createdBy'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() >= 0 && data.description.size() <= 2000
+        && data.category is string && data.category in ['Trending', 'Action', 'Viral', 'Exclusive', 'Shorts']
+        && data.videoUrl is string && data.videoUrl.size() >= 1 && data.videoUrl.size() <= 2048
+        && data.videoUrl.matches('^(https?://|demo://).+$')
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() >= 1 && data.thumbnailUrl.size() <= 2048
+        && data.thumbnailUrl.matches('^(https?://|/src/assets/).+$')
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 20
+        && data.duration.matches('^[0-9]{1,2}:[0-5][0-9](:[0-5][0-9])?$')
+        && data.views is number && data.views >= 0 && data.views <= 1000000000
+        && data.featured is bool
+        && data.status is string && data.status in ['published', 'archived']
+        && data.sourceType is string && data.sourceType in ['storage', 'external', 'demo']
+        && data.videoStoragePath is string && data.videoStoragePath.size() <= 512
+        && data.thumbStoragePath is string && data.thumbStoragePath.size() <= 512
+        && data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 2147483648
+        && data.createdAt is timestamp
+        && data.expiresAt is timestamp
+        && data.updatedAt is timestamp
+        && data.createdBy is string && isValidId(data.createdBy);
+    }
+
+    function isValidAdSettings(data) {
+      return data.keys().hasAll([
+          'preRollEnabled', 'preRollMode', 'directLinkUrl', 'preRollCountdownSec',
+          'preRollVideoUrl', 'preRollVideoClickUrl', 'preRollHeadline',
+          'topLeaderboardEnabled', 'topLeaderboardHtml',
+          'inFeedNativeEnabled', 'inFeedFrequency', 'inFeedNativeHtml',
+          'mobileAnchorEnabled', 'mobileAnchorHtml',
+          'abovePlayerEnabled', 'abovePlayerHtml',
+          'belowPlayerEnabled', 'belowPlayerHtml',
+          'globalHeadScript', 'globalBodyScript', 'enableGlobalScripts',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'preRollEnabled', 'preRollMode', 'directLinkUrl', 'preRollCountdownSec',
+          'preRollVideoUrl', 'preRollVideoClickUrl', 'preRollHeadline',
+          'topLeaderboardEnabled', 'topLeaderboardHtml',
+          'inFeedNativeEnabled', 'inFeedFrequency', 'inFeedNativeHtml',
+          'mobileAnchorEnabled', 'mobileAnchorHtml',
+          'abovePlayerEnabled', 'abovePlayerHtml',
+          'belowPlayerEnabled', 'belowPlayerHtml',
+          'globalHeadScript', 'globalBodyScript', 'enableGlobalScripts',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.preRollEnabled is bool
+        && data.preRollMode is string && data.preRollMode in ['direct_link', 'video']
+        && isSafeOptionalUrl(data.directLinkUrl)
+        && data.preRollCountdownSec is number && data.preRollCountdownSec >= 0 && data.preRollCountdownSec <= 30
+        && isSafeOptionalUrl(data.preRollVideoUrl)
+        && isSafeOptionalUrl(data.preRollVideoClickUrl)
+        && data.preRollHeadline is string && data.preRollHeadline.size() <= 140
+        && data.topLeaderboardEnabled is bool
+        && data.topLeaderboardHtml is string && data.topLeaderboardHtml.size() <= 15000
+        && data.inFeedNativeEnabled is bool
+        && data.inFeedFrequency is number && data.inFeedFrequency >= 2 && data.inFeedFrequency <= 12
+        && data.inFeedNativeHtml is string && data.inFeedNativeHtml.size() <= 15000
+        && data.mobileAnchorEnabled is bool
+        && data.mobileAnchorHtml is string && data.mobileAnchorHtml.size() <= 15000
+        && data.abovePlayerEnabled is bool
+        && data.abovePlayerHtml is string && data.abovePlayerHtml.size() <= 15000
+        && data.belowPlayerEnabled is bool
+        && data.belowPlayerHtml is string && data.belowPlayerHtml.size() <= 15000
+        && data.globalHeadScript is string && data.globalHeadScript.size() <= 15000
+        && data.globalBodyScript is string && data.globalBodyScript.size() <= 15000
+        && data.enableGlobalScripts is bool
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && isValidId(data.updatedBy);
+    }
+
+    function isValidAnalyticsSummary(data) {
+      return data.keys().hasAll([
+          'totalAdUnlockClicks', 'totalBannerImpressions',
+          'totalCleanupDeleted', 'lastCleanupAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'totalAdUnlockClicks', 'totalBannerImpressions',
+          'totalCleanupDeleted', 'lastCleanupAt', 'updatedAt'
+        ])
+        && data.totalAdUnlockClicks is number && data.totalAdUnlockClicks >= 0 && data.totalAdUnlockClicks <= 1000000000
+        && data.totalBannerImpressions is number && data.totalBannerImpressions >= 0 && data.totalBannerImpressions <= 1000000000
+        && data.totalCleanupDeleted is number && data.totalCleanupDeleted >= 0 && data.totalCleanupDeleted <= 1000000000
+        && data.lastCleanupAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt', 'addedBy'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt', 'addedBy'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.role is string && data.role == 'admin'
+        && data.createdAt is timestamp
+        && data.addedBy is string && isValidId(data.addedBy);
+    }
+
+    // --- Collection: /videos/{videoId} ---
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && (
+          // Action 1: Public view counter (+1 strictly on published items)
+          (
+            existing().status == 'published'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['views'])
+            && incoming().views == existing().views + 1
+          ) ||
+          // Action 2: Admin catalog edit or +7-day expiry extension
+          (
+            isSignedIn()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'category', 'videoUrl', 'thumbnailUrl',
+              'duration', 'featured', 'status', 'expiresAt', 'updatedAt'
+            ])
+            && incoming().updatedAt == request.time
+            && isAdmin()
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(videoId) && isAdmin();
+    }
+
+    // --- Collection: /settings/{settingId} ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'monetization';
+      allow list: if isSignedIn() && isAdmin() && existing().updatedBy is string;
+
+      allow create: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'monetization'
+        && isValidAdSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'monetization'
+        && isValidAdSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'preRollEnabled', 'preRollMode', 'directLinkUrl', 'preRollCountdownSec',
+          'preRollVideoUrl', 'preRollVideoClickUrl', 'preRollHeadline',
+          'topLeaderboardEnabled', 'topLeaderboardHtml',
+          'inFeedNativeEnabled', 'inFeedFrequency', 'inFeedNativeHtml',
+          'mobileAnchorEnabled', 'mobileAnchorHtml',
+          'abovePlayerEnabled', 'abovePlayerHtml',
+          'belowPlayerEnabled', 'belowPlayerHtml',
+          'globalHeadScript', 'globalBodyScript', 'enableGlobalScripts',
+          'updatedAt', 'updatedBy'
+        ])
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /analytics/{analyticsId} ---
+    match /analytics/{analyticsId} {
+      allow get: if isSignedIn() && isValidId(analyticsId) && analyticsId == 'summary' && isAdmin();
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(analyticsId)
+        && analyticsId == 'summary'
+        && isValidAnalyticsSummary(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidId(analyticsId)
+        && analyticsId == 'summary'
+        && isValidAnalyticsSummary(incoming())
+        && (
+          // Action 1: Public Pre-Roll Ad Unlock Click (+1 strictly)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalAdUnlockClicks'])
+            && incoming().totalAdUnlockClicks == existing().totalAdUnlockClicks + 1
+          ) ||
+          // Action 2: Public Banner Impression (+1 strictly)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalBannerImpressions'])
+            && incoming().totalBannerImpressions == existing().totalBannerImpressions + 1
+          ) ||
+          // Action 3: Admin cleanup / summary sync
+          (
+            isSignedIn()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalAdUnlockClicks', 'totalBannerImpressions',
+              'totalCleanupDeleted', 'lastCleanupAt', 'updatedAt'
+            ])
+            && incoming().updatedAt == request.time
+            && isAdmin()
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /admins/{adminId} (PII Isolated) ---
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isSignedIn() && isAdmin() && existing().role == 'admin';
+
+      allow create: if isSignedIn()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminId) && adminId != request.auth.uid && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CinePulse",
+  "description": "Mobile-first dark-themed OTT movie and video streaming platform with multi-placement ad monetization, Firebase Firestore & Storage integration, automatic thumbnail capture, and 7-day auto-expiry cleanup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "Video": {
+      "title": "Video",
+      "description": "A streaming video or movie catalog entry with 7-day auto-expiry metadata and Firebase Storage paths.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Display title of the video."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000,
+          "description": "Synopsis or description shown on the watch page."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Trending", "Action", "Viral", "Exclusive", "Shorts"],
+          "description": "Primary browsing category."
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^(https?://|demo://).+$",
+          "description": "Firebase Storage download URL, external MP4/M3U8 URL, or bundled demo stream URI."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^(https?://|/src/assets/).+$",
+          "description": "Auto-generated or custom thumbnail URL."
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[0-9]{1,2}:[0-5][0-9](:[0-5][0-9])?$",
+          "description": "Formatted video duration (MM:SS or HH:MM:SS)."
+        },
+        "views": {
+          "type": "number",
+          "description": "Cumulative view count."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the video appears in the homepage hero slider."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "archived"],
+          "description": "Publication visibility status."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["storage", "external", "demo"],
+          "description": "Indicates whether the video file lives in Firebase Storage, an external URL, or bundled demo catalog."
+        },
+        "videoStoragePath": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Firebase Storage object path for the uploaded video file (empty string for external URLs)."
+        },
+        "thumbStoragePath": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Firebase Storage object path for the thumbnail image (empty string for external URLs)."
+        },
+        "fileSizeBytes": {
+          "type": "number",
+          "description": "Uploaded file size in bytes used for storage usage tracking."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the video was uploaded."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the video expires for 7-day automatic cleanup."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last admin update."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who uploaded this video."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "videoUrl",
+        "thumbnailUrl",
+        "duration",
+        "views",
+        "featured",
+        "status",
+        "sourceType",
+        "videoStoragePath",
+        "thumbStoragePath",
+        "fileSizeBytes",
+        "createdAt",
+        "expiresAt",
+        "updatedAt",
+        "createdBy"
+      ]
+    },
+    "AdSettings": {
+      "title": "AdSettings",
+      "description": "Centralized multi-placement monetization settings managed exclusively by verified admins.",
+      "type": "object",
+      "properties": {
+        "preRollEnabled": { "type": "boolean" },
+        "preRollMode": { "type": "string", "enum": ["direct_link", "video"] },
+        "directLinkUrl": { "type": "string", "maxLength": 2048 },
+        "preRollCountdownSec": { "type": "number" },
+        "preRollVideoUrl": { "type": "string", "maxLength": 2048 },
+        "preRollVideoClickUrl": { "type": "string", "maxLength": 2048 },
+        "preRollHeadline": { "type": "string", "maxLength": 140 },
+        "topLeaderboardEnabled": { "type": "boolean" },
+        "topLeaderboardHtml": { "type": "string", "maxLength": 15000 },
+        "inFeedNativeEnabled": { "type": "boolean" },
+        "inFeedFrequency": { "type": "number" },
+        "inFeedNativeHtml": { "type": "string", "maxLength": 15000 },
+        "mobileAnchorEnabled": { "type": "boolean" },
+        "mobileAnchorHtml": { "type": "string", "maxLength": 15000 },
+        "abovePlayerEnabled": { "type": "boolean" },
+        "abovePlayerHtml": { "type": "string", "maxLength": 15000 },
+        "belowPlayerEnabled": { "type": "boolean" },
+        "belowPlayerHtml": { "type": "string", "maxLength": 15000 },
+        "globalHeadScript": { "type": "string", "maxLength": 15000 },
+        "globalBodyScript": { "type": "string", "maxLength": 15000 },
+        "enableGlobalScripts": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "preRollEnabled",
+        "preRollMode",
+        "directLinkUrl",
+        "preRollCountdownSec",
+        "preRollVideoUrl",
+        "preRollVideoClickUrl",
+        "preRollHeadline",
+        "topLeaderboardEnabled",
+        "topLeaderboardHtml",
+        "inFeedNativeEnabled",
+        "inFeedFrequency",
+        "inFeedNativeHtml",
+        "mobileAnchorEnabled",
+        "mobileAnchorHtml",
+        "abovePlayerEnabled",
+        "abovePlayerHtml",
+        "belowPlayerEnabled",
+        "belowPlayerHtml",
+        "globalHeadScript",
+        "globalBodyScript",
+        "enableGlobalScripts",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AnalyticsSummary": {
+      "title": "AnalyticsSummary",
+      "description": "Aggregate monetization and cleanup counters displayed on the Admin Dashboard.",
+      "type": "object",
+      "properties": {
+        "totalAdUnlockClicks": { "type": "number" },
+        "totalBannerImpressions": { "type": "number" },
+        "totalCleanupDeleted": { "type": "number" },
+        "lastCleanupAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "totalAdUnlockClicks",
+        "totalBannerImpressions",
+        "totalCleanupDeleted",
+        "lastCleanupAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator role registry isolated by UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["email", "role", "createdAt", "addedBy"]
+    }
+  },
+  "firestore": {
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Published OTT video catalog entries with 7-day expiry timestamps and Storage paths."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdSettings" },
+      "description": "Single-document monetization configuration stored at /settings/monetization."
+    },
+    "/analytics/{analyticsId}": {
+      "schema": { "$ref": "#/entities/AnalyticsSummary" },
+      "description": "Aggregate ad unlock and cleanup telemetry stored at /analytics/summary."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Role-based admin authorization documents keyed by Firebase Auth UID."
+    }
+  }
+}
