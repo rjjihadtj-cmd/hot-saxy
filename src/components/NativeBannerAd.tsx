@@ -20,17 +20,12 @@ export function NativeBannerAd({ className = '', onImpression }: NativeBannerAdP
       onImpression();
     }
 
-    // Create and attach the Adsterra native banner script securely
     const script = document.createElement('script');
     script.async = true;
     script.setAttribute('fetchpriority', 'high');
     script.setAttribute('data-cfasync', 'false');
     script.src = NATIVE_BANNER_UNIT.scriptUrl;
     container.appendChild(script);
-
-    return () => {
-      // Cleanup script on unmount if needed
-    };
   }, [onImpression]);
 
   return (

@@ -1,8 +1,8 @@
 /**
- * Adsterra Ad Unit Configurations & Smartlink constant
+ * Adsterra Ad Unit Configurations & Smartlink constant (Updated with new units)
  */
 
-export const ADSTERRA_SMARTLINK = "https://directyp.org/4/bded31630d06e8f0eac1ae7313e7bc9b";
+export const ADSTERRA_SMARTLINK = "https://directyp.org/4/360e41e53d8bba2e2e37f01c956163b3";
 
 export interface AdBannerConfig {
   key: string;
@@ -10,56 +10,55 @@ export interface AdBannerConfig {
   height: number;
   scriptUrl: string;
   label: string;
-  responsive?: boolean;
 }
 
 export const AD_BANNER_UNITS: Record<string, AdBannerConfig> = {
-  banner300x250: {
-    key: "67381be2a4758834626383a49b293574",
-    width: 300,
-    height: 250,
-    scriptUrl: "https://bancadeltempoidea.org/22/67381be2a4758834626383a49b293574",
-    label: "Sponsored 300x250 Banner",
-  },
   banner728x90: {
-    key: "978365e157fdd68b037ebb2e22fd3e4d",
+    key: "c0dae4f0660b94b98864800b7a4d9de5",
     width: 728,
     height: 90,
-    scriptUrl: "https://bancadeltempoidea.org/22/978365e157fdd68b037ebb2e22fd3e4d",
+    scriptUrl: "https://bancadeltempoidea.org/22/c0dae4f0660b94b98864800b7a4d9de5",
     label: "Sponsored 728x90 Leaderboard",
   },
   banner320x50: {
-    key: "772aca16819db028abc096f832272843",
+    key: "b3a6c5d096806ae934e96e60be1b4d68",
     width: 320,
     height: 50,
-    scriptUrl: "https://bancadeltempoidea.org/22/772aca16819db028abc096f832272843",
+    scriptUrl: "https://bancadeltempoidea.org/22/b3a6c5d096806ae934e96e60be1b4d68",
     label: "Sponsored 320x50 Mobile Banner",
   },
   banner160x600: {
-    key: "ff1d7a0c6e247d8893daa4a2b1c63f73",
+    key: "eeebcbe526fe9a12172909e255a36c9a",
     width: 160,
     height: 600,
-    scriptUrl: "https://bancadeltempoidea.org/22/ff1d7a0c6e247d8893daa4a2b1c63f73",
+    scriptUrl: "https://bancadeltempoidea.org/22/eeebcbe526fe9a12172909e255a36c9a",
     label: "Sponsored 160x600 Skyscraper",
   },
   banner160x300: {
-    key: "a4ad21ef8a9b28366d45bc899b3c80d3",
+    key: "d9866dc8535d3e0a84a338a4083baf90",
     width: 160,
     height: 300,
-    scriptUrl: "https://bancadeltempoidea.org/22/a4ad21ef8a9b28366d45bc899b3c80d3",
+    scriptUrl: "https://bancadeltempoidea.org/22/d9866dc8535d3e0a84a338a4083baf90",
     label: "Sponsored 160x300 Rectangle",
   },
+  banner300x250: {
+    key: "9500939b82fa033d544f30475f8dd2c6",
+    width: 300,
+    height: 250,
+    scriptUrl: "https://bancadeltempoidea.org/22/9500939b82fa033d544f30475f8dd2c6",
+    label: "Sponsored 300x250 Banner",
+  },
   banner468x60: {
-    key: "e87ada30cf8b03235fe4679471f673ad",
+    key: "44fbdd09c11c7189a4cbe0db31e56ada",
     width: 468,
     height: 60,
-    scriptUrl: "https://bancadeltempoidea.org/22/e87ada30cf8b03235fe4679471f673ad",
+    scriptUrl: "https://bancadeltempoidea.org/22/44fbdd09c11c7189a4cbe0db31e56ada",
     label: "Sponsored 468x60 Banner",
   },
 };
 
 export const NATIVE_BANNER_UNIT = {
-  key: "8aa0a88b54dbad9c3b77936529484738",
-  scriptUrl: "https://bancadeltempoidea.org/21/8aa0a88b54dbad9c3b77936529484738",
-  containerId: "container-8aa0a88b54dbad9c3b77936529484738",
+  key: "7d671685a2540e296d55ff8b58eba650",
+  scriptUrl: "https://bancadeltempoidea.org/21/7d671685a2540e296d55ff8b58eba650",
+  containerId: "container-7d671685a2540e296d55ff8b58eba650",
 };
