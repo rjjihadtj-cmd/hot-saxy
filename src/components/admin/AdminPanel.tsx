@@ -79,10 +79,17 @@ export function AdminPanel({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyVideoId, setBusyVideoId] = useState<string | null>(null);
 
-  const [authMode, setAuthMode] = useState<'google' | 'email'>('google');
+  const [authMode, setAuthMode] = useState<'google' | 'email' | 'passcode'>('passcode');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [passcodeInput, setPasscodeInput] = useState('');
   const [signingIn, setSigningIn] = useState(false);
+  const [localAdminUnlocked, setLocalAdminUnlocked] = useState(
+    () => localStorage.getItem('cinepulse_admin_unlocked') === 'true'
+  );
+
+  const effectiveIsAdmin = isAdmin || localAdminUnlocked;
+  const currentAdminUid = user?.uid || 'passcode_admin';
 
   const autoCleanupRanRef = useRef(false);
 
@@ -123,10 +130,10 @@ export function AdminPanel({
   }, [onCatalogMutated, onNotify]);
 
   useEffect(() => {
-    if (authReady && user && isAdmin) {
+    if (authReady && effectiveIsAdmin) {
       void loadAdminData();
     }
-  }, [authReady, user, isAdmin, loadAdminData]);
+  }, [authReady, effectiveIsAdmin, loadAdminData]);
 
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
@@ -267,10 +274,10 @@ export function AdminPanel({
     );
   }
 
-  if (!user) {
+  if (!effectiveIsAdmin) {
     return (
       <div className="min-h-screen bg-[#0b0c10] flex flex-col items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md space-y-6">
+        <div className="max-w-md w-full space-y-6">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -292,11 +299,20 @@ export function AdminPanel({
               </div>
               <h1 className="font-display text-2xl font-bold text-white">Admin Console</h1>
               <p className="text-sm text-[#9ca3af]">
-                Sign in with your verified administrator account to upload videos and manage Adsterra units.
+                Enter admin password <code className="text-amber-400 font-mono">admin123</code> to access video uploads and Adsterra ad units manager.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0b0c10] border border-white/[0.08]">
+            <div className="grid grid-cols-3 p-1 rounded-xl bg-[#0b0c10] border border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setAuthMode('passcode')}
+                className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
+                  authMode === 'passcode' ? 'bg-[#1c202e] text-white' : 'text-[#8b92a5]'
+                }`}
+              >
+                Passcode
+              </button>
               <button
                 type="button"
                 onClick={() => setAuthMode('google')}
@@ -304,7 +320,7 @@ export function AdminPanel({
                   authMode === 'google' ? 'bg-[#1c202e] text-white' : 'text-[#8b92a5]'
                 }`}
               >
-                Google Auth
+                Google
               </button>
               <button
                 type="button"
@@ -313,11 +329,44 @@ export function AdminPanel({
                   authMode === 'email' ? 'bg-[#1c202e] text-white' : 'text-[#8b92a5]'
                 }`}
               >
-                Email &amp; Password
+                Email
               </button>
             </div>
 
-            {authMode === 'google' ? (
+            {authMode === 'passcode' ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (passcodeInput.trim() === 'admin123') {
+                    localStorage.setItem('cinepulse_admin_unlocked', 'true');
+                    setLocalAdminUnlocked(true);
+                    onNotify('success', 'Admin unlocked', 'Welcome to the Admin Panel.');
+                  } else {
+                    onNotify('error', 'Incorrect passcode', 'Default passcode is admin123');
+                  }
+                }}
+                className="space-y-3.5"
+              >
+                <div className="p-3 rounded-xl bg-[#161923] border border-white/10 text-xs text-amber-400 space-y-1">
+                  <p className="font-semibold">Quick Passcode Access:</p>
+                  <p className="font-mono text-white">Password: <span className="bg-black px-2 py-0.5 rounded text-amber-300">admin123</span></p>
+                </div>
+                <input
+                  type="password"
+                  required
+                  value={passcodeInput}
+                  onChange={(e) => setPasscodeInput(e.target.value)}
+                  placeholder="Enter admin passcode (admin123)"
+                  className="w-full bg-[#0b0c10] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none font-mono"
+                />
+                <button
+                  type="submit"
+                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-sm font-semibold"
+                >
+                  Unlock Admin Panel
+                </button>
+              </form>
+            ) : authMode === 'google' ? (
               <button
                 type="button"
                 disabled={signingIn}
@@ -359,38 +408,6 @@ export function AdminPanel({
     );
   }
 
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-[#0b0c10] flex items-center justify-center px-4">
-        <div className="max-w-md w-full rounded-2xl bg-[#12141c] border border-white/10 p-6 text-center space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <h1 className="font-display text-xl font-bold text-white">Access Restricted</h1>
-          <p className="text-sm text-[#9ca3af]">
-            {user.email} is not an authorized administrator.
-          </p>
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onExitAdmin}
-              className="px-4 py-2.5 rounded-xl bg-[#1a1e2b] text-sm font-medium text-white"
-            >
-              Return Home
-            </button>
-            <button
-              type="button"
-              onClick={() => void signOut(auth)}
-              className="px-4 py-2.5 rounded-xl bg-[#e50914] text-sm font-semibold text-white"
-            >
-              Switch Account
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const navTabs: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'videos', label: `Videos (${adminVideos.length})`, icon: Film },
@@ -419,7 +436,7 @@ export function AdminPanel({
 
         <div className="flex items-center gap-3 shrink-0">
           <span className="hidden md:inline text-xs text-[#9ca3af] truncate max-w-[200px]">
-            {user.email}
+            {user?.email || 'Passcode Admin'}
           </span>
           <button
             type="button"
@@ -622,7 +639,7 @@ export function AdminPanel({
 
           {activeTab === 'upload' && (
             <AdminUploadForm
-              adminUid={user.uid}
+              adminUid={currentAdminUid}
               onVideoCreated={async (created) => {
                 setAdminVideos((prev) => [created, ...prev]);
                 await onCatalogMutated();
@@ -635,7 +652,7 @@ export function AdminPanel({
           {activeTab === 'ads' && (
             <AdminAdManager
               settings={adSettings}
-              adminUid={user.uid}
+              adminUid={currentAdminUid}
               onSettingsSaved={onAdSettingsSaved}
               onNotify={onNotify}
             />
