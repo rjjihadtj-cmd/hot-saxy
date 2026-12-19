@@ -29,6 +29,14 @@ export function VideoCard({ video, onSelect }: VideoCardProps) {
               onError={() => setImgFailed(true)}
               className="w-full h-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04]"
             />
+          ) : video.videoUrl && video.videoUrl.startsWith('http') ? (
+            <video
+              src={`${video.videoUrl}#t=2.5`}
+              preload="metadata"
+              muted
+              playsInline
+              className="w-full h-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04]"
+            />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-[#1b1f2e] via-[#12141c] to-[#0d0f15] flex flex-col items-center justify-center p-3 text-center">
               <Film className="w-7 h-7 text-white/25 mb-1.5" />

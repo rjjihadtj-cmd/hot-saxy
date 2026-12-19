@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import {
   formatBytes,
-  generateThumbnailFromVideoFile,
+  generateThumbnailFromExternalVideoUrl,
   isSafeThumbnailUrl,
   isSafeVideoUrl,
 } from '../../lib/catalog';
@@ -45,6 +45,7 @@ export function AdminUploadForm({
   const [thumbPreviewUrl, setThumbPreviewUrl] = useState<string>('');
   const [customThumbUrl, setCustomThumbUrl] = useState<string>('');
   const [thumbInfo, setThumbInfo] = useState<string>('');
+  const [capturingThumb, setCapturingThumb] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
@@ -59,6 +60,31 @@ export function AdminUploadForm({
       }
     };
   }, [thumbPreviewUrl]);
+
+  useEffect(() => {
+    const url = externalVideoUrl.trim();
+    if (!isSafeVideoUrl(url)) return;
+
+    const timer = window.setTimeout(async () => {
+      setCapturingThumb(true);
+      try {
+        const result = await generateThumbnailFromExternalVideoUrl(url, 2.5);
+        setThumbPreviewUrl((prev) => {
+          if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+          return result.previewUrl;
+        });
+        setThumbBlob(result.blob);
+        setDuration(result.durationFormatted);
+        setThumbInfo(`${result.width}×${result.height} · ${formatBytes(result.blob.size)} (Auto-captured frame)`);
+      } catch (err) {
+        console.warn('Auto-thumbnail capture skipped (CORS/Network):', err);
+      } finally {
+        setCapturingThumb(false);
+      }
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [externalVideoUrl]);
 
   const handleCustomThumbFile = (file: File | null) => {
     if (!file) return;
@@ -187,17 +213,30 @@ export function AdminUploadForm({
             </div>
 
             <div className="relative aspect-video rounded-xl overflow-hidden bg-[#0b0c10] border border-white/[0.07] flex items-center justify-center">
-              {thumbPreviewUrl || (customThumbUrl && isSafeThumbnailUrl(customThumbUrl)) ? (
+              {capturingThumb ? (
+                <div className="flex flex-col items-center gap-2 text-xs text-[#9ca3af]">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#e50914]" />
+                  <span>Capturing frame from video URL...</span>
+                </div>
+              ) : thumbPreviewUrl || (customThumbUrl && isSafeThumbnailUrl(customThumbUrl)) ? (
                 <img
                   src={thumbPreviewUrl || customThumbUrl}
                   alt="Thumbnail"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
+              ) : externalVideoUrl && isSafeVideoUrl(externalVideoUrl) ? (
+                <video
+                  src={`${externalVideoUrl}#t=2.5`}
+                  preload="metadata"
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover opacity-80"
+                />
               ) : (
                 <div className="flex flex-col items-center gap-1.5 text-center px-4 text-[#6b7280]">
                   <Film className="w-7 h-7 opacity-40" />
-                  <span className="text-xs">Paste video URL or upload custom thumbnail image</span>
+                  <span className="text-xs">Paste video URL for auto-capture or upload custom image</span>
                 </div>
               )}
             </div>

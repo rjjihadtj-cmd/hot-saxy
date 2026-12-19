@@ -417,6 +417,96 @@ export async function generateThumbnailFromVideoFile(
   });
 }
 
+export async function generateThumbnailFromExternalVideoUrl(
+  videoUrl: string,
+  seekSeconds = 2.5
+): Promise<GeneratedThumbnailResult> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    video.playsInline = true;
+    video.crossOrigin = 'anonymous';
+    video.src = videoUrl;
+
+    const cleanup = () => {
+      video.removeAttribute('src');
+      video.load();
+    };
+
+    const failTimer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('External video thumbnail generation timed out.'));
+    }, 12000);
+
+    video.onloadedmetadata = () => {
+      const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
+      const targetTime = Math.min(Math.max(0.2, seekSeconds), Math.max(0.2, duration * 0.15));
+      try {
+        video.currentTime = targetTime;
+      } catch {
+        video.currentTime = 0;
+      }
+    };
+
+    video.onseeked = () => {
+      window.clearTimeout(failTimer);
+      try {
+        const vw = video.videoWidth || 1280;
+        const vh = video.videoHeight || 720;
+        const maxWidth = 800;
+        const scale = vw > maxWidth ? maxWidth / vw : 1;
+        const canvasWidth = Math.max(320, Math.round(vw * scale));
+        const canvasHeight = Math.max(180, Math.round(vh * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          cleanup();
+          reject(new Error('Canvas 2D context unavailable.'));
+          return;
+        }
+        ctx.drawImage(video, 0, 0, canvasWidth, canvasHeight);
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              cleanup();
+              reject(new Error('Canvas tainted by CORS.'));
+              return;
+            }
+            const previewUrl = URL.createObjectURL(blob);
+            const durationSeconds = Number.isFinite(video.duration) ? video.duration : 0;
+            cleanup();
+            resolve({
+              blob,
+              previewUrl,
+              durationFormatted: formatDurationFromSeconds(durationSeconds),
+              durationSeconds,
+              width: canvasWidth,
+              height: canvasHeight,
+              mimeType: blob.type || 'image/jpeg',
+            });
+          },
+          'image/jpeg',
+          0.78
+        );
+      } catch (err) {
+        cleanup();
+        reject(err instanceof Error ? err : new Error('CORS restriction on external video.'));
+      }
+    };
+
+    video.onerror = () => {
+      window.clearTimeout(failTimer);
+      cleanup();
+      reject(new Error('Could not load external video stream.'));
+    };
+  });
+}
+
 export const CATEGORY_FILTER_OPTIONS: readonly ('All' | VideoCategory)[] = [
   'All',
   'Trending',
