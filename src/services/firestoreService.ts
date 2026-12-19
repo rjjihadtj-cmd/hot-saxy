@@ -15,12 +15,6 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
-  deleteObject,
-  getDownloadURL,
-  ref,
-  uploadBytesResumable,
-} from 'firebase/storage';
-import {
   DEFAULT_AD_SETTINGS,
   DEFAULT_ANALYTICS,
   getStarterCatalog,
@@ -35,7 +29,6 @@ import {
   db,
   handleFirestoreError,
   OperationType,
-  storage,
 } from '../lib/firebase';
 import {
   AdSettings,
@@ -288,36 +281,7 @@ export async function incrementBannerImpression(): Promise<void> {
   }
 }
 
-function uploadBlobWithProgress(
-  storagePath: string,
-  file: Blob,
-  contentType: string,
-  onProgress?: (pct: number) => void
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const storageRef = ref(storage, storagePath);
-    const task = uploadBytesResumable(storageRef, file, { contentType });
 
-    task.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress && snapshot.totalBytes > 0) {
-          const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-          onProgress(pct);
-        }
-      },
-      (error) => reject(error),
-      async () => {
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          resolve(url);
-        } catch (err) {
-          reject(err);
-        }
-      }
-    );
-  });
-}
 
 export interface CreateVideoInput {
   title: string;
@@ -347,49 +311,27 @@ export async function createVideoEntry(input: CreateVideoInput): Promise<VideoIt
   }
 
   let videoUrl = '';
-  let videoStoragePath = '';
   let fileSizeBytes = 0;
 
-  if (input.sourceType === 'storage') {
-    if (!input.videoFile) {
-      throw new Error('Please choose an MP4 or WebM video file to upload.');
-    }
-    const ext = input.videoFile.name.split('.').pop()?.toLowerCase() === 'webm' ? 'webm' : 'mp4';
-    videoStoragePath = `videos/${videoId}.${ext}`;
-    fileSizeBytes = input.videoFile.size;
-    input.onProgress?.(5, 'Uploading video to Firebase Storage...');
-    videoUrl = await uploadBlobWithProgress(
-      videoStoragePath,
-      input.videoFile,
-      input.videoFile.type || `video/${ext}`,
-      (pct) => input.onProgress?.(Math.min(82, Math.round(pct * 0.82)), `Uploading video (${pct}%)`)
-    );
-  } else {
-    const extUrl = (input.externalVideoUrl || '').trim();
-    if (!isSafeVideoUrl(extUrl)) {
-      throw new Error('Please provide a valid https:// MP4 or M3U8 video URL.');
-    }
-    videoUrl = extUrl;
+  const extUrl = (input.externalVideoUrl || '').trim();
+  if (!isSafeVideoUrl(extUrl)) {
+    throw new Error('Please provide a valid https:// MP4 or M3U8 video URL.');
   }
+  videoUrl = extUrl;
 
-  let thumbnailUrl = '/src/assets/images/hero_alpine_odyssey_1797503319214.jpg';
+  let thumbnailUrl = '';
   let thumbStoragePath = '';
 
   if (input.thumbnailBlob) {
-    const thumbExt = input.thumbnailBlob.type.includes('webp')
-      ? 'webp'
-      : input.thumbnailBlob.type.includes('png')
-      ? 'png'
-      : 'jpg';
-    thumbStoragePath = `thumbnails/${videoId}.${thumbExt}`;
-    fileSizeBytes += input.thumbnailBlob.size;
-    input.onProgress?.(86, 'Uploading auto-generated thumbnail...');
-    thumbnailUrl = await uploadBlobWithProgress(
-      thumbStoragePath,
-      input.thumbnailBlob,
-      input.thumbnailBlob.type || 'image/webp',
-      (pct) => input.onProgress?.(86 + Math.round(pct * 0.1), 'Uploading thumbnail...')
-    );
+    const blob = input.thumbnailBlob;
+    fileSizeBytes += blob.size;
+    input.onProgress?.(86, 'Encoding thumbnail...');
+    thumbnailUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = (err) => reject(err);
+      reader.readAsDataURL(blob);
+    });
   } else if (input.customThumbnailUrl && isSafeThumbnailUrl(input.customThumbnailUrl)) {
     thumbnailUrl = input.customThumbnailUrl.trim();
   }
@@ -410,9 +352,9 @@ export async function createVideoEntry(input: CreateVideoInput): Promise<VideoIt
     views: 0,
     featured: Boolean(input.featured),
     status: 'published' as const,
-    sourceType: input.sourceType,
-    videoStoragePath,
-    thumbStoragePath,
+    sourceType: 'external' as const,
+    videoStoragePath: '',
+    thumbStoragePath: '',
     fileSizeBytes,
     createdAt: serverTimestamp(),
     expiresAt: Timestamp.fromDate(expiresDate),
@@ -462,30 +404,10 @@ export async function toggleVideoFeatured(videoId: string, featured: boolean): P
   }
 }
 
-async function safeDeleteStoragePath(storagePath: string): Promise<void> {
-  if (!storagePath) return;
-  try {
-    await deleteObject(ref(storage, storagePath));
-  } catch (error: unknown) {
-    const code = (error as { code?: string })?.code || '';
-    // Ignore missing storage objects so Firestore cleanup still finishes cleanly
-    if (code !== 'storage/object-not-found') {
-      throw error;
-    }
-  }
-}
-
 /**
- * Deletes Storage video + thumbnail files first to free space immediately,
- * then deletes the Firestore document.
+ * Deletes the video Firestore document.
  */
 export async function deleteVideoWithStorage(video: VideoItem): Promise<void> {
-  if (video.videoStoragePath) {
-    await safeDeleteStoragePath(video.videoStoragePath);
-  }
-  if (video.thumbStoragePath) {
-    await safeDeleteStoragePath(video.thumbStoragePath);
-  }
   const path = `videos/${video.id}`;
   try {
     await deleteDoc(doc(db, 'videos', video.id));
