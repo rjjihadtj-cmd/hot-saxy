@@ -12,6 +12,10 @@ export function MobileDirectLinkSlot({
   settings,
   onUnlockClickTracked,
 }: MobileDirectLinkSlotProps) {
+  if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('admin')) {
+    return null;
+  }
+
   const countdownDuration = Math.max(0, Math.min(30, settings.preRollCountdownSec));
   const [stage, setStage] = useState<'ready' | 'counting' | 'done'>('ready');
   const [secondsLeft, setSecondsLeft] = useState<number>(countdownDuration);

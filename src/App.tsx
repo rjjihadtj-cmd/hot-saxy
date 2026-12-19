@@ -77,14 +77,16 @@ function CinePulseApp() {
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => setRoute(parseHashRoute(window.location.hash));
+    const onHashChange = () => {
+      window.location.reload();
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   const navigate = useCallback((hashPath: string) => {
     window.location.hash = hashPath;
-    setRoute(parseHashRoute(hashPath));
+    window.location.reload();
   }, []);
 
   useEffect(() => {

@@ -53,6 +53,10 @@ function injectScriptSnippet(snippet: string, target: HTMLElement): HTMLElement[
 }
 
 export function GlobalScriptInjector({ settings, disabled }: GlobalScriptInjectorProps) {
+  if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('admin')) {
+    return null;
+  }
+
   useEffect(() => {
     if (disabled || !settings.enableGlobalScripts) {
       return;

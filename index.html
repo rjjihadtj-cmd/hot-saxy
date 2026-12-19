@@ -2,6 +2,40 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <!-- Strict Ad-Blocking Filter for Admin Route (#admin) -->
+    <script>
+      (function() {
+        var h = window.location.hash.toLowerCase();
+        var p = window.location.pathname.toLowerCase();
+        var isAdmin = h.includes('admin') || p.includes('admin');
+        if (isAdmin) {
+          window.__DISABLE_ADS__ = true;
+          var adDomains = ['adsterra', 'effectivegatecpm', 'highperformanceformat', 'profitableratecpm', 'topcreativeformat', 'aarems', 'bancadeltempoidea', 'directyp'];
+          function shouldBlock(src) {
+            if (!src) return false;
+            var s = src.toLowerCase();
+            for (var i = 0; i < adDomains.length; i++) {
+              if (s.includes(adDomains[i])) return true;
+            }
+            return false;
+          }
+          var origAppend = Element.prototype.appendChild;
+          Element.prototype.appendChild = function(child) {
+            if (child && child.tagName === 'SCRIPT' && shouldBlock(child.src || child.textContent)) {
+              return child;
+            }
+            return origAppend.apply(this, arguments);
+          };
+          var origInsert = Element.prototype.insertBefore;
+          Element.prototype.insertBefore = function(child, ref) {
+            if (child && child.tagName === 'SCRIPT' && shouldBlock(child.src || child.textContent)) {
+              return child;
+            }
+            return origInsert.apply(this, arguments);
+          };
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>CinePulse — Stream Movies, Originals &amp; Shorts</title>
     <meta name="description" content="Mobile-first dark-themed OTT movie and video streaming platform with integrated Adsterra monetization, Firebase integration, automatic thumbnail capture, and 7-day auto-expiry cleanup." />
@@ -14,12 +48,26 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <!-- Adsterra Popunder Global Script -->
-    <script data-cfasync="false" src="https://aarems.org/1/45a7beda940ddd633fd507211f8e8427"></script>
+    <script>
+      if (!window.__DISABLE_ADS__) {
+        var s = document.createElement('script');
+        s.dataset.cfasync = 'false';
+        s.src = 'https://aarems.org/1/45a7beda940ddd633fd507211f8e8427';
+        document.head.appendChild(s);
+      }
+    </script>
   </head>
   <body class="bg-[#0b0c10] text-[#f4f5f7] antialiased selection:bg-[#e50914] selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- Adsterra Social Bar Global Script -->
-    <script data-cfasync="false" src="https://bancadeltempoidea.org/14/135ab6089730fc0045237cfa918e71ad"></script>
+    <script>
+      if (!window.__DISABLE_ADS__) {
+        var s = document.createElement('script');
+        s.dataset.cfasync = 'false';
+        s.src = 'https://bancadeltempoidea.org/14/135ab6089730fc0045237cfa918e71ad';
+        document.body.appendChild(s);
+      }
+    </script>
   </body>
 </html>

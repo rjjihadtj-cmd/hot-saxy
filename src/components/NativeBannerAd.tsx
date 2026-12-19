@@ -7,6 +7,10 @@ interface NativeBannerAdProps {
 }
 
 export function NativeBannerAd({ className = '', onImpression }: NativeBannerAdProps) {
+  if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('admin')) {
+    return null;
+  }
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const loadedRef = useRef(false);
 

@@ -43,6 +43,10 @@ function buildAdSrcDoc(config: AdBannerConfig): string {
 }
 
 export function AdBanner({ config, className = '', onImpression }: AdBannerProps) {
+  if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('admin')) {
+    return null;
+  }
+
   const countedRef = useRef(false);
   const srcDoc = useMemo(() => buildAdSrcDoc(config), [config]);
 
