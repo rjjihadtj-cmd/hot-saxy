@@ -34,7 +34,7 @@ type AppRoute =
 
 function parseHashRoute(hash: string): AppRoute {
   const clean = hash.replace(/^#/, '');
-  if (clean.startsWith('/admin')) {
+  if (clean === 'admin' || clean.startsWith('/admin')) {
     return { view: 'admin' };
   }
   const watchMatch = clean.match(/^\/watch\/([a-zA-Z0-9_-]+)/);

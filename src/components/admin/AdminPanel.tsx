@@ -337,26 +337,26 @@ export function AdminPanel({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (passcodeInput.trim() === 'admin123') {
+                  if (passcodeInput.trim() === '1234') {
                     localStorage.setItem('cinepulse_admin_unlocked', 'true');
                     setLocalAdminUnlocked(true);
                     onNotify('success', 'Admin unlocked', 'Welcome to the Admin Panel.');
                   } else {
-                    onNotify('error', 'Incorrect passcode', 'Default passcode is admin123');
+                    onNotify('error', 'Incorrect passcode', 'Default passcode is 1234');
                   }
                 }}
                 className="space-y-3.5"
               >
                 <div className="p-3 rounded-xl bg-[#161923] border border-white/10 text-xs text-amber-400 space-y-1">
                   <p className="font-semibold">Quick Passcode Access:</p>
-                  <p className="font-mono text-white">Password: <span className="bg-black px-2 py-0.5 rounded text-amber-300">admin123</span></p>
+                  <p className="font-mono text-white">Password: <span className="bg-black px-2 py-0.5 rounded text-amber-300">1234</span></p>
                 </div>
                 <input
                   type="password"
                   required
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder="Enter admin passcode (admin123)"
+                  placeholder="Enter admin passcode (1234)"
                   className="w-full bg-[#0b0c10] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none font-mono"
                 />
                 <button

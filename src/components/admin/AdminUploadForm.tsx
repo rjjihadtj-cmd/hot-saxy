@@ -33,30 +33,23 @@ export function AdminUploadForm({
   onVideoCreated,
   onNotify,
 }: AdminUploadFormProps) {
-  const [sourceType, setSourceType] = useState<'storage' | 'external'>('storage');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<VideoCategory>('Trending');
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('02:30');
   const [featured, setFeatured] = useState(false);
 
-  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [externalVideoUrl, setExternalVideoUrl] = useState('');
-  const [dragActive, setDragActive] = useState(false);
 
   const [thumbBlob, setThumbBlob] = useState<Blob | null>(null);
   const [thumbPreviewUrl, setThumbPreviewUrl] = useState<string>('');
   const [customThumbUrl, setCustomThumbUrl] = useState<string>('');
   const [thumbInfo, setThumbInfo] = useState<string>('');
-  const [seekSeconds, setSeekSeconds] = useState<number>(2.5);
-  const [detectedDurationSec, setDetectedDurationSec] = useState<number>(0);
-  const [capturingThumb, setCapturingThumb] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
   const [progressStage, setProgressStage] = useState('');
 
-  const videoInputRef = useRef<HTMLInputElement | null>(null);
   const customThumbInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -66,50 +59,6 @@ export function AdminUploadForm({
       }
     };
   }, [thumbPreviewUrl]);
-
-  const captureFrame = async (file: File, targetSec: number) => {
-    setCapturingThumb(true);
-    try {
-      const result = await generateThumbnailFromVideoFile(file, targetSec);
-      setThumbPreviewUrl((prev) => {
-        if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
-        return result.previewUrl;
-      });
-      setThumbBlob(result.blob);
-      setDuration(result.durationFormatted);
-      setDetectedDurationSec(result.durationSeconds);
-      setThumbInfo(
-        `${result.width}×${result.height} · ${formatBytes(result.blob.size)} (${result.mimeType.replace('image/', '').toUpperCase()})`
-      );
-    } catch (err) {
-      onNotify(
-        'error',
-        'Auto-thumbnail skipped',
-        err instanceof Error ? err.message : 'Upload a custom thumbnail instead.'
-      );
-    } finally {
-      setCapturingThumb(false);
-    }
-  };
-
-  const handleVideoFileSelected = (file: File | null) => {
-    if (!file) return;
-    if (!file.type.startsWith('video/')) {
-      onNotify('error', 'Unsupported file', 'Please select an MP4 or WebM video file.');
-      return;
-    }
-    setVideoFile(file);
-    if (!title.trim()) {
-      const cleanName = file.name
-        .replace(/\.[^/.]+$/, '')
-        .replace(/[_-]+/g, ' ')
-        .trim()
-        .slice(0, VALIDATION_LIMITS.TITLE_MAX);
-      setTitle(cleanName);
-    }
-    setSeekSeconds(2.5);
-    void captureFrame(file, 2.5);
-  };
 
   const handleCustomThumbFile = (file: File | null) => {
     if (!file) return;
@@ -126,27 +75,14 @@ export function AdminUploadForm({
     setThumbInfo(`Custom image · ${formatBytes(file.size)}`);
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      handleVideoFileSelected(file);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
       onNotify('error', 'Title required', 'Enter a video title before publishing.');
       return;
     }
-    if (sourceType === 'storage' && !videoFile) {
-      onNotify('error', 'Video file required', 'Choose an MP4 or WebM file to upload.');
-      return;
-    }
-    if (sourceType === 'external' && !isSafeVideoUrl(externalVideoUrl)) {
-      onNotify('error', 'Invalid URL', 'Enter a valid https:// MP4 or M3U8 stream URL.');
+    if (!isSafeVideoUrl(externalVideoUrl)) {
+      onNotify('error', 'Invalid URL', 'Enter a valid https:// MP4, WebM or M3U8 stream URL (e.g. Catbox.moe).');
       return;
     }
 
@@ -161,8 +97,8 @@ export function AdminUploadForm({
         category,
         duration,
         featured,
-        sourceType,
-        videoFile,
+        sourceType: 'external',
+        videoFile: null,
         externalVideoUrl,
         thumbnailBlob: thumbBlob,
         customThumbnailUrl: customThumbUrl,
@@ -180,13 +116,11 @@ export function AdminUploadForm({
       setDescription('');
       setDuration('02:30');
       setFeatured(false);
-      setVideoFile(null);
       setExternalVideoUrl('');
       setThumbBlob(null);
       setThumbPreviewUrl('');
       setCustomThumbUrl('');
       setThumbInfo('');
-      setDetectedDurationSec(0);
       setProgressPct(0);
       setProgressStage('');
     } catch (err) {
@@ -201,102 +135,34 @@ export function AdminUploadForm({
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
         <div>
-          <h2 className="font-display text-xl font-bold text-white">Upload New Video</h2>
+          <h2 className="font-display text-xl font-bold text-white">Upload Video via External URL</h2>
           <p className="text-xs sm:text-sm text-[#9ca3af] mt-0.5">
-            Automatically captures a thumbnail and sets 7-day auto-expiry schedule.
+            Paste direct MP4 / WebM / M3U8 link (e.g. Catbox.moe) and set custom or preview thumbnail.
           </p>
-        </div>
-
-        <div className="inline-flex p-1 rounded-xl bg-[#161923] border border-white/[0.08] self-start">
-          <button
-            type="button"
-            onClick={() => setSourceType('storage')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-              sourceType === 'storage'
-                ? 'bg-[#e50914] text-white'
-                : 'text-[#9ca3af] hover:text-white'
-            }`}
-          >
-            Firebase Storage
-          </button>
-          <button
-            type="button"
-            onClick={() => setSourceType('external')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-              sourceType === 'external'
-                ? 'bg-[#e50914] text-white'
-                : 'text-[#9ca3af] hover:text-white'
-            }`}
-          >
-            External URL (MP4 / M3U8)
-          </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 space-y-4">
-          {sourceType === 'storage' ? (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragActive(true);
-              }}
-              onDragLeave={() => setDragActive(false)}
-              onDrop={handleDrop}
-              onClick={() => videoInputRef.current?.click()}
-              className={`cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
-                dragActive
-                  ? 'border-[#e50914] bg-[#e50914]/10'
-                  : 'border-white/15 hover:border-white/30 bg-[#12141c]'
-              }`}
-            >
+          <div className="rounded-2xl bg-[#12141c] border border-white/[0.08] p-4 space-y-3">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-[#d1d5db] flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-[#e50914]" />
+                Direct Video Stream URL (MP4 / WebM / M3U8)
+              </span>
               <input
-                ref={videoInputRef}
-                type="file"
-                accept="video/mp4,video/webm,video/*"
-                className="hidden"
-                onChange={(e) => handleVideoFileSelected(e.target.files?.[0] || null)}
+                type="url"
+                required
+                value={externalVideoUrl}
+                onChange={(e) => setExternalVideoUrl(e.target.value)}
+                placeholder="https://files.catbox.moe/xxxxxx.mp4"
+                className="w-full bg-[#0b0c10] border border-white/10 focus:border-[#e50914] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none"
               />
-              <div className="w-12 h-12 rounded-xl bg-[#1a1e2b] text-[#e50914] flex items-center justify-center mx-auto mb-3">
-                <Upload className="w-6 h-6" />
-              </div>
-              {videoFile ? (
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-white truncate px-2">
-                    {videoFile.name}
-                  </p>
-                  <p className="text-xs text-[#9ca3af] font-mono tabular-nums">
-                    {formatBytes(videoFile.size)} · Click to change file
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-white">
-                    Drop MP4 / WebM video or tap to browse
-                  </p>
-                  <p className="text-xs text-[#8b92a5]">
-                    Instant HTML5 canvas thumbnail extraction
-                  </p>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-2xl bg-[#12141c] border border-white/[0.08] p-4 space-y-3">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#d1d5db] flex items-center gap-1.5">
-                  <Link2 className="w-3.5 h-3.5 text-[#e50914]" />
-                  Direct Video Stream URL (MP4 / WebM / M3U8)
-                </span>
-                <input
-                  type="url"
-                  value={externalVideoUrl}
-                  onChange={(e) => setExternalVideoUrl(e.target.value)}
-                  placeholder="https://cdn.example.com/streams/movie.m3u8"
-                  className="w-full bg-[#0b0c10] border border-white/10 focus:border-[#e50914] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none"
-                />
-              </label>
-            </div>
-          )}
+            </label>
+            <p className="text-[11px] text-[#8b92a5]">
+              Paste direct links from Catbox.moe, CDN, or cloud storage (.mp4, .webm, .m3u8).
+            </p>
+          </div>
 
           <div className="rounded-2xl bg-[#12141c] border border-white/[0.08] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -321,12 +187,7 @@ export function AdminUploadForm({
             </div>
 
             <div className="relative aspect-video rounded-xl overflow-hidden bg-[#0b0c10] border border-white/[0.07] flex items-center justify-center">
-              {capturingThumb ? (
-                <div className="flex flex-col items-center gap-2 text-xs text-[#9ca3af]">
-                  <Loader2 className="w-6 h-6 animate-spin text-[#e50914]" />
-                  <span>Capturing frame...</span>
-                </div>
-              ) : thumbPreviewUrl || (customThumbUrl && isSafeThumbnailUrl(customThumbUrl)) ? (
+              {thumbPreviewUrl || (customThumbUrl && isSafeThumbnailUrl(customThumbUrl)) ? (
                 <img
                   src={thumbPreviewUrl || customThumbUrl}
                   alt="Thumbnail"
@@ -336,7 +197,7 @@ export function AdminUploadForm({
               ) : (
                 <div className="flex flex-col items-center gap-1.5 text-center px-4 text-[#6b7280]">
                   <Film className="w-7 h-7 opacity-40" />
-                  <span className="text-xs">Select video to auto-capture frame</span>
+                  <span className="text-xs">Paste video URL or upload custom thumbnail image</span>
                 </div>
               )}
             </div>
@@ -346,37 +207,6 @@ export function AdminUploadForm({
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>{thumbInfo}</span>
               </p>
-            )}
-
-            {videoFile && detectedDurationSec > 1 && (
-              <div className="pt-1 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-[#9ca3af]">
-                  <span>Frame timestamp</span>
-                  <span className="font-mono tabular-nums text-white">
-                    {seekSeconds.toFixed(1)}s
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="range"
-                    min={0.5}
-                    max={Math.max(1, Math.floor(detectedDurationSec - 0.5))}
-                    step={0.5}
-                    value={seekSeconds}
-                    onChange={(e) => setSeekSeconds(Number(e.target.value))}
-                    className="flex-1 accent-[#e50914]"
-                  />
-                  <button
-                    type="button"
-                    disabled={capturingThumb}
-                    onClick={() => void captureFrame(videoFile, seekSeconds)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1a1e2b] text-xs text-white"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>Recapture</span>
-                  </button>
-                </div>
-              </div>
             )}
           </div>
         </div>
@@ -471,7 +301,7 @@ export function AdminUploadForm({
             <span className="text-xs text-[#8b92a5]">7-day auto-expiry schedule</span>
             <button
               type="submit"
-              disabled={submitting || capturingThumb}
+              disabled={submitting}
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] disabled:opacity-50 text-white text-sm font-semibold transition-colors"
             >
               {submitting ? (
